@@ -1,4 +1,4 @@
-import { BrowserRouter, Routes, Route, Link, useParams } from "react-router-dom";
+import { BrowserRouter, Routes, Route } from "react-router-dom";
 import MainLayout from "@/components/MainLayout";
 import AuthPage from "@/AuthPage"; 
 

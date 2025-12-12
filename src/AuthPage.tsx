@@ -9,6 +9,7 @@ import axios, { AxiosError } from "axios";
 import { Eye, EyeOff, Check, Loader2 } from "lucide-react"; // Hapus Utensils
 import { clsx } from "clsx";
 import { setCredentials } from "@/redux/slices/authSlice";
+import { useNavigate } from "react-router-dom";
 
 // --- VALIDATION SCHEMAS (ZOD) ---
 
@@ -54,6 +55,11 @@ export default function AuthPage() {
   
   const dispatch = useDispatch();
 
+
+  // 2. INISIALISASI NAVIGATE
+  const navigate = useNavigate();
+
+
   // --- FORMS SETUP ---
   
   const loginForm = useForm<LoginFormValues>({
@@ -71,6 +77,7 @@ export default function AuthPage() {
     onSuccess: (data) => {
       dispatch(setCredentials({ user: data.data.user, token: data.data.token }));
       alert("Login successful! Welcome " + data.data.user.name);
+      navigate("/");
     },
     // eslint-disable-next-line @typescript-eslint/no-explicit-any
     onError: (error: AxiosError<any>) => {
@@ -203,7 +210,7 @@ export default function AuthPage() {
                     <input
                     type="checkbox"
                     id="remember"
-                    className="peer h-4 w-4 cursor-pointer appearance-none rounded border border-gray-300 checked:bg-[#C12116] checked:border-[#C12116] transition-all"
+                    className="peer h-4 w-4 cursor-pointer appearance-none rounded border border-gray-300 checked:bg-primary-100 checked:border-primary-100 transition-all"
                     />
                     {/* Icon Check absolute di tengah, default hidden (opacity-0), muncul saat peer checked */}
                     <Check 

@@ -1,6 +1,6 @@
 
 // import { useState, useEffect } from "react";
-// import { Search, Star } from "lucide-react";
+// import { Search, Star, MapPin } from "lucide-react";
 // import { clsx } from "clsx";
 // import { useQuery } from "@tanstack/react-query";
 // import { useSelector } from "react-redux";
@@ -39,13 +39,12 @@
 //   };
 // }
 
-// // --- UTILS: Calculate Distance (Haversine Formula) ---
-// // Default User Location (Monas, Jakarta Pusat) untuk demo distance
+// // --- UTILS: Calculate Distance ---
 // const USER_LAT = -6.1754;
 // const USER_LONG = 106.8272;
 
 // function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number) {
-//   const R = 6371; // Radius bumi dalam km
+//   const R = 6371; 
 //   const dLat = (lat2 - lat1) * (Math.PI / 180);
 //   const dLon = (lon2 - lon1) * (Math.PI / 180);
 //   const a =
@@ -55,8 +54,8 @@
 //       Math.sin(dLon / 2) *
 //       Math.sin(dLon / 2);
 //   const c = 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a));
-//   const d = R * c; // Jarak dalam km
-//   return d.toFixed(1); // 1 desimal
+//   const d = R * c; 
+//   return d.toFixed(1);
 // }
 
 // // --- STATIC DATA ---
@@ -71,17 +70,15 @@
 
 // export default function Home() {
 //   const [currentHero, setCurrentHero] = useState(0);
+//   const [visibleCount, setVisibleCount] = useState(5); // Default show 5 items
 //   const heroImages = ["/hero1.png", "/hero2.png"];
   
-//   // Get Token from Redux
 //   const { token } = useSelector((state: RootState) => state.auth);
 
 //   // --- FETCH RECOMMENDED RESTAURANTS ---
 //   const { data: recommendedData, isLoading } = useQuery({
 //     queryKey: ["recommendedResto"],
 //     queryFn: async () => {
-//       // Jika tidak ada token, mungkin API akan menolak atau return public data. 
-//       // Sesuaikan header jika endpoint butuh auth.
 //       const headers = token ? { Authorization: `Bearer ${token}` } : {};
 //       const response = await axios.get<RecommendationResponse>(
 //         "https://restaurant-be-400174736012.asia-southeast2.run.app/api/resto/recommended",
@@ -91,7 +88,16 @@
 //     },
 //   });
 
-//   // Efek Slideshow Background
+//   // Derived State untuk Data
+//   const recommendations = recommendedData?.data?.recommendations || [];
+//   const displayedData = recommendations.slice(0, visibleCount);
+//   const hasMore = visibleCount < recommendations.length;
+
+//   const handleShowMore = () => {
+//     // Tambah 6 item lagi saat diklik (agar tetap rapi di grid 3 kolom desktop)
+//     setVisibleCount((prev) => prev + 6);
+//   };
+
 //   useEffect(() => {
 //     const interval = setInterval(() => {
 //       setCurrentHero((prev) => (prev + 1) % heroImages.length);
@@ -125,7 +131,7 @@
 //             Search and refine your choice to discover the perfect restaurant.
 //           </p>
 
-//           <div className="w-full max-w-[604px] h-[56px] bg-white rounded-full flex items-center px-6 py-2 gap-1.5 shadow-lg transition-transform hover:scale-[1.02]">
+//           <div className="w-full max-w-[604px] h-14 bg-white rounded-full flex items-center px-6 py-2 gap-1.5 shadow-lg transition-transform hover:scale-[1.02]">
 //             <Search className="text-[#535862] w-5 h-5 shrink-0" />
 //             <input 
 //               type="text" 
@@ -144,7 +150,7 @@
 //               key={index} 
 //               className="w-[161px] h-[138px] flex flex-col items-center gap-2 cursor-pointer group"
 //             >
-//               <div className="w-[161px] h-[100px] bg-white rounded-[16px] p-[8px] flex items-center justify-center transition-transform duration-300 group-hover:-translate-y-1 shadow-[0px_0px_20px_0px_#CBCACA40]">
+//               <div className="w-[161px] h-[100px] bg-white rounded-2xl p-2 flex items-center justify-center transition-transform duration-300 group-hover:-translate-y-1 shadow-[0px_0px_20px_0px_#CBCACA40]">
 //                 <img src={cat.icon} alt={cat.name} className="w-12 h-12 object-contain" />
 //               </div>
 //               <span className="font-medium text-sm text-[#0A0D12] text-center whitespace-nowrap">
@@ -156,14 +162,14 @@
 //       </section>
 
 //       {/* --- RECOMMENDED SECTION --- */}
-//       <section className="w-full max-w-[1440px] mx-auto px-4 md:px-8 mt-4">
+//       <section className="w-full max-w-[1440px] mx-auto px-4 md:px-8 mt-4 mb-10">
         
 //         {/* Header Section */}
 //         <div className="flex justify-between items-center mb-6">
 //           <h2 className="text-[#0A0D12] font-extrabold text-2xl md:text-3xl">
 //             Recommended
 //           </h2>
-//           <button className="text-[#C12116] font-extrabold text-lg hover:underline">
+//           <button className="text-primary-100 font-extrabold text-lg hover:underline">
 //             See All
 //           </button>
 //         </div>
@@ -172,48 +178,42 @@
 //         {isLoading && (
 //           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 animate-pulse">
 //             {[1, 2, 3].map((i) => (
-//               <div key={i} className="h-[152px] bg-gray-200 rounded-[16px]"></div>
+//               <div key={i} className="h-[152px] bg-gray-200 rounded-2xl"></div>
 //             ))}
 //           </div>
 //         )}
 
 //         {/* Restaurant Grid */}
 //         <div className="grid grid-cols-1 md:grid-cols-3 gap-6">
-//           {recommendedData?.data?.recommendations?.map((resto) => (
+//           {displayedData.map((resto) => (
             
-//             // Card Container: width ~370px (responsive), height 152px
 //             <div 
 //               key={resto.id}
-//               className="relative w-full h-[152px] bg-white rounded-[16px] p-[16px] flex gap-[12px] shadow-sm border border-gray-100 hover:shadow-md transition-shadow cursor-pointer"
+//               className="relative w-full h-[152px] bg-white rounded-2xl p-4 flex gap-3 shadow-sm border border-gray-100 hover:shadow-md transition-shadow cursor-pointer"
 //             >
               
-//               {/* Kiri: Logo (120x120) */}
+//               {/* Kiri: Logo */}
 //               <img 
 //                 src={resto.logo} 
 //                 alt={resto.name}
-//                 className="w-[120px] h-[120px] rounded-[12px] object-cover shrink-0 bg-gray-100"
+//                 className="w-[120px] h-[120px] rounded-xl object-cover shrink-0 bg-gray-100"
 //               />
 
 //               {/* Kanan: Info */}
 //               <div className="flex flex-col justify-center gap-1.5 flex-1 min-w-0">
-                
-//                 {/* Name */}
 //                 <h3 className="font-bold text-lg text-[#0A0D12] truncate">
 //                   {resto.name}
 //                 </h3>
 
-//                 {/* Star Rating */}
 //                 <div className="flex items-center gap-1 text-yellow-500">
 //                   <Star size={16} fill="currentColor" />
 //                   <span className="text-sm font-bold text-[#0A0D12] pt-0.5">
 //                     {resto.star}
 //                   </span>
-                  
 //                 </div>
 
-//                 {/* Place & Distance */}
-//                 <div className="flex items-center gap-1  text-sm mt-1">
-                  
+//                 <div className="flex items-center gap-1 text-gray-500 text-sm mt-1">
+//                   <MapPin size={14} />
 //                   <span className="truncate max-w-[100px]">
 //                     {resto.place}
 //                   </span>
@@ -222,12 +222,24 @@
 //                     {calculateDistance(USER_LAT, USER_LONG, resto.lat, resto.long)} km
 //                   </span>
 //                 </div>
-
 //               </div>
 
 //             </div>
 //           ))}
 //         </div>
+
+//         {/* --- BUTTON SHOW MORE --- */}
+//         {/* Tampil jika data masih ada sisa */}
+//         {hasMore && (
+//           <div className="flex justify-center mt-8">
+//             <button 
+//               onClick={handleShowMore}
+//               className="w-40 h-12 rounded-[100px] border border-neutral-300 bg-white flex items-center justify-center gap-2 p-2 font-bold text-md text-[#0A0D12] hover:bg-gray-50 transition cursor-pointer"
+//             >
+//               Show More
+//             </button>
+//           </div>
+//         )}
 
 //       </section>
 
@@ -335,6 +347,11 @@ export default function Home() {
     setVisibleCount((prev) => prev + 6);
   };
 
+  // FUNGSI BARU: Menampilkan semua data
+  const handleSeeAll = () => {
+    setVisibleCount(recommendations.length);
+  };
+
   useEffect(() => {
     const interval = setInterval(() => {
       setCurrentHero((prev) => (prev + 1) % heroImages.length);
@@ -368,7 +385,7 @@ export default function Home() {
             Search and refine your choice to discover the perfect restaurant.
           </p>
 
-          <div className="w-full max-w-[604px] h-[56px] bg-white rounded-full flex items-center px-6 py-2 gap-1.5 shadow-lg transition-transform hover:scale-[1.02]">
+          <div className="w-full max-w-[604px] h-14 bg-white rounded-full flex items-center px-6 py-2 gap-1.5 shadow-lg transition-transform hover:scale-[1.02]">
             <Search className="text-[#535862] w-5 h-5 shrink-0" />
             <input 
               type="text" 
@@ -387,7 +404,7 @@ export default function Home() {
               key={index} 
               className="w-[161px] h-[138px] flex flex-col items-center gap-2 cursor-pointer group"
             >
-              <div className="w-[161px] h-[100px] bg-white rounded-[16px] p-[8px] flex items-center justify-center transition-transform duration-300 group-hover:-translate-y-1 shadow-[0px_0px_20px_0px_#CBCACA40]">
+              <div className="w-[161px] h-[100px] bg-white rounded-2xl p-2 flex items-center justify-center transition-transform duration-300 group-hover:-translate-y-1 shadow-[0px_0px_20px_0px_#CBCACA40]">
                 <img src={cat.icon} alt={cat.name} className="w-12 h-12 object-contain" />
               </div>
               <span className="font-medium text-sm text-[#0A0D12] text-center whitespace-nowrap">
@@ -406,7 +423,11 @@ export default function Home() {
           <h2 className="text-[#0A0D12] font-extrabold text-2xl md:text-3xl">
             Recommended
           </h2>
-          <button className="text-[#C12116] font-extrabold text-lg hover:underline">
+          {/* TOMBOL SEE ALL: Ditambahkan onClick */}
+          <button 
+            onClick={handleSeeAll}
+            className="text-primary-100 font-extrabold text-lg hover:underline cursor-pointer"
+          >
             See All
           </button>
         </div>
@@ -415,7 +436,7 @@ export default function Home() {
         {isLoading && (
           <div className="grid grid-cols-1 md:grid-cols-3 gap-6 animate-pulse">
             {[1, 2, 3].map((i) => (
-              <div key={i} className="h-[152px] bg-gray-200 rounded-[16px]"></div>
+              <div key={i} className="h-[152px] bg-gray-200 rounded-2xl"></div>
             ))}
           </div>
         )}
@@ -426,14 +447,14 @@ export default function Home() {
             
             <div 
               key={resto.id}
-              className="relative w-full h-[152px] bg-white rounded-[16px] p-[16px] flex gap-[12px] shadow-sm border border-gray-100 hover:shadow-md transition-shadow cursor-pointer"
+              className="relative w-full h-[152px] bg-white rounded-2xl p-4 flex gap-3 shadow-sm border border-gray-100 hover:shadow-md transition-shadow cursor-pointer"
             >
               
               {/* Kiri: Logo */}
               <img 
                 src={resto.logo} 
                 alt={resto.name}
-                className="w-[120px] h-[120px] rounded-[12px] object-cover shrink-0 bg-gray-100"
+                className="w-[120px] h-[120px] rounded-xl object-cover shrink-0 bg-gray-100"
               />
 
               {/* Kanan: Info */}
@@ -471,7 +492,7 @@ export default function Home() {
           <div className="flex justify-center mt-8">
             <button 
               onClick={handleShowMore}
-              className="w-[160px] h-[48px] rounded-[100px] border border-[#D5D7DA] bg-white flex items-center justify-center gap-2 p-2 font-bold text-md text-[#0A0D12] hover:bg-gray-50 transition cursor-pointer"
+              className="w-40 h-12 rounded-[100px] border border-neutral-300 bg-white flex items-center justify-center gap-2 p-2 font-bold text-md text-[#0A0D12] hover:bg-gray-50 transition cursor-pointer"
             >
               Show More
             </button>
