@@ -1,3 +1,25 @@
+
+/* 1. Import Font Nunito dari Google Fonts */
+@import url('https://fonts.googleapis.com/css2?family=Nunito:ital,wght@0,200..1000;1,200..1000&display=swap');
+
 @import "tailwindcss";
 
-/* Custom CSS lainnya bisa ditaruh di bawah sini */
+@theme {
+  /* Mendaftarkan warna custom (dari kode sebelumnya) */
+  --color-neutral-100: #F5F5F5;
+  --color-neutral-300: #D5D7DA;
+  --color-primary-100: #C12116; 
+  
+  /* 2. Update Font Variables ke Nunito */
+  /* Ini menggantikan Inter dengan Nunito untuk font-display dan font-body */
+  --font-display: "Nunito", sans-serif;
+  --font-body: "Nunito", sans-serif;
+
+  /* Ini menggantikan default font-sans Tailwind agar semua class 'font-sans' otomatis pakai Nunito */
+  --font-sans: "Nunito", sans-serif;
+}
+
+body {
+  /* Pastikan class font-sans diaplikasikan di body agar global */
+  @apply  font-sans;
+}
