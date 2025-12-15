@@ -8,10 +8,10 @@ import Category from "@/pages/Category";
 import Checkout from "@/pages/Checkout";
 import Detail from "@/pages/Detail";
 import MyCart from "@/pages/MyCart";
-// import MyOrders from "@/pages/MyOrders";
+import MyOrders from "@/pages/MyOrders";
 // import Profile from "@/pages/Profile";
 // import Review from "@/pages/Review";
-// import Success from "@/pages/Success";
+import Success from "@/pages/Success";
 
 
 
@@ -27,7 +27,7 @@ export default function App() {
         <Route path="/auth" element={<AuthPage />} />
 
         {/* 7. Success (Tanpa Header/Footer) */}
-        {/* <Route path="/success" element={<Success />} /> */}
+         <Route path="/success" element={<Success />} /> 
 
         {/* HALAMAN DENGAN LAYOUT (Header & Footer) */}
         <Route element={<MainLayout />}>
@@ -47,7 +47,7 @@ export default function App() {
           <Route path="/checkout" element={<Checkout />} /> 
           
           {/* 8. MyOrders */}
-          {/* <Route path="/orders" element={<MyOrders />} /> */}
+          <Route path="/orders" element={<MyOrders />} /> 
           
           {/* 9. Review */}
           {/* <Route path="/review/:id" element={<Review />} /> */}
