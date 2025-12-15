@@ -1,5 +1,5 @@
+
 import { useLocation, useNavigate } from "react-router-dom";
-import { clsx } from "clsx";
 
 // --- UTILS ---
 const formatRupiah = (num: number) => {
@@ -29,23 +29,22 @@ export default function Success() {
   const transaction = location.state || {
     date: new Date(),
     paymentMethodName: "Bank Central Asia",
-    totalItems: 3,
-    subtotal: 100000,
-    deliveryFee: 10000,
-    serviceFee: 1000,
-    grandTotal: 111000
+    totalItems: 0,
+    subtotal: 0,
+    deliveryFee: 0,
+    serviceFee: 0,
+    grandTotal: 0
   };
 
   const handleSeeOrders = () => {
-    // Arahkan ke halaman My Orders (atau Home jika belum ada)
-    navigate("/");
+    // REVISI: Mengarahkan ke halaman My Orders
+    navigate("/orders");
   };
 
   return (
     <div className="min-h-screen w-full bg-gray-50 flex items-center justify-center py-10 font-sans">
       
       {/* --- CONTAINER UTAMA --- */}
-      {/* Width 428px sesuai request */}
       <div className="w-[428px] flex flex-col gap-[28px] items-center">
         
         {/* 1. Header: Logo + Text */}
@@ -61,13 +60,11 @@ export default function Success() {
         </div>
 
         {/* 2. Success Card Container */}
-        {/* Width 428px */}
         <div className="w-full bg-white rounded-[16px] p-[20px] shadow-[0px_0px_20px_0px_#CBCACA40] flex flex-col gap-[16px]">
            
            {/* a. Icon Centang & Headlines */}
            <div className="flex flex-col items-center text-center gap-4">
               <div className="relative">
-                 {/* Pastikan centang.png ada di public, atau ganti dengan icon Lucide */}
                  <img 
                    src="/centang.png" 
                    alt="Success" 
@@ -76,11 +73,9 @@ export default function Success() {
               </div>
 
               <div className="flex flex-col gap-2">
-                 {/* b. Title */}
                  <h2 className="text-xl font-extrabold text-[#0A0D12]">
                    Payment Success
                  </h2>
-                 {/* c. Subtitle */}
                  <p className="text-md text-[#0A0D12]">
                    Your payment has been successfully processed.
                  </p>
@@ -90,10 +85,9 @@ export default function Success() {
            {/* d. Garis Putus-putus */}
            <div className="w-full h-px border-t border-dashed border-gray-300 my-1" />
 
-           {/* INFO SECTION 1 */}
+           {/* INFO SECTION */}
            <div className="flex flex-col gap-4">
               
-              {/* e. Date */}
               <div className="flex justify-between items-center">
                  <span className="text-md text-[#0A0D12]">Date</span>
                  <span className="text-md font-bold text-[#0A0D12]">
@@ -101,7 +95,6 @@ export default function Success() {
                  </span>
               </div>
 
-              {/* f. Payment Method */}
               <div className="flex justify-between items-center">
                  <span className="text-md text-[#0A0D12]">Payment Method</span>
                  <span className="text-md font-bold text-[#0A0D12]">
@@ -109,7 +102,6 @@ export default function Success() {
                  </span>
               </div>
 
-              {/* g. Price Items */}
               <div className="flex justify-between items-center">
                  <span className="text-md text-[#0A0D12]">
                    Price ({transaction.totalItems} items)
@@ -119,7 +111,6 @@ export default function Success() {
                  </span>
               </div>
 
-              {/* h. Delivery Fee */}
               <div className="flex justify-between items-center">
                  <span className="text-md text-[#0A0D12]">Delivery Fee</span>
                  <span className="text-md font-bold text-[#0A0D12]">
@@ -127,7 +118,6 @@ export default function Success() {
                  </span>
               </div>
 
-              {/* i. Service Fee */}
               <div className="flex justify-between items-center">
                  <span className="text-md text-[#0A0D12]">Service Fee</span>
                  <span className="text-md font-bold text-[#0A0D12]">

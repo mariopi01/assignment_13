@@ -107,7 +107,7 @@ export default function Category() {
   return (
     <div className="w-full min-h-screen bg-gray-50 font-sans pb-20">
       
-      <div className="max-w-[1440px] mx-auto px-4 md:px-8 pt-18">
+      <div className="max-w-[1440px] mx-auto px-4 md:px-8 pt-25">
         
         {/* 1. MAIN TITLE */}
         <h1 className="text-3xl md:text-4xl font-extrabold text-[#0A0D12] mb-8">

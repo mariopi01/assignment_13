@@ -3,7 +3,7 @@ import { useParams, useNavigate } from "react-router-dom";
 import { useQuery, useMutation, useQueryClient } from "@tanstack/react-query";
 import { useSelector } from "react-redux";
 import axios from "axios";
-import { Star, MapPin, Share2, Plus, Minus, Loader2 } from "lucide-react";
+import { Star, MapPin, Share2, Plus, Minus, Loader2, ShoppingCart } from "lucide-react"; // Added ShoppingCart
 import { clsx } from "clsx";
 
 import { RootState } from "@/redux/store";
@@ -56,6 +56,20 @@ interface RestoResponse {
   data: RestaurantDetail;
 }
 
+// Types for Cart Data (to calculate total in floating bar)
+interface CartItem {
+  quantity: number;
+}
+interface CartGroup {
+  items: CartItem[];
+  subtotal: number;
+}
+interface CartResponse {
+  data: {
+    cart: CartGroup[];
+  };
+}
+
 // --- UTILS ---
 const formatRupiah = (num: number) => {
   return new Intl.NumberFormat("id-ID", {
@@ -76,7 +90,6 @@ const formatDate = (dateString: string) => {
   }).format(date);
 };
 
-// Hitung Jarak
 function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: number) {
   if (!lat1 || !lon1 || !lat2 || !lon2) return 0;
   const R = 6371; 
@@ -94,8 +107,8 @@ function calculateDistance(lat1: number, lon1: number, lat2: number, lon2: numbe
 }
 
 export default function Detail() {
-  const { id } = useParams(); // Ambil ID dari URL
-  const { token, location } = useSelector((state: RootState) => state.auth);
+  const { id } = useParams(); 
+  const { token } = useSelector((state: RootState) => state.auth);
   const navigate = useNavigate();
   const queryClient = useQueryClient();
 
@@ -104,11 +117,10 @@ export default function Detail() {
   const [reviewLimit, setReviewLimit] = useState(6);
   const [activeMenuFilter, setActiveMenuFilter] = useState<"All" | "food" | "drink">("All");
   
-  // Local state untuk tracking quantity per menu (Visual UI Requirement)
-  // Record<MenuID, Quantity>
+  // Local state visual quantity
   const [itemQuantities, setItemQuantities] = useState<Record<number, number>>({});
 
-  // --- FETCH DETAIL ---
+  // --- 1. FETCH RESTAURANT DETAIL ---
   const { data: restoData, isLoading } = useQuery({
     queryKey: ["restoDetail", id, menuLimit, reviewLimit],
     queryFn: async () => {
@@ -129,7 +141,27 @@ export default function Detail() {
 
   const resto = restoData?.data;
 
-  // --- ADD TO CART MUTATION ---
+  // --- 2. FETCH CART DATA (Untuk Floating Bar Realtime) ---
+  const { data: cartData } = useQuery({
+    queryKey: ["cart"],
+    queryFn: async () => {
+      if (!token) return null;
+      const response = await axios.get<CartResponse>(
+        "https://restaurant-be-400174736012.asia-southeast2.run.app/api/cart",
+        { headers: { Authorization: `Bearer ${token}` } }
+      );
+      return response.data;
+    },
+    enabled: !!token,
+  });
+
+  // Calculate Cart Totals
+  const cartGroups = cartData?.data?.cart || [];
+  const totalItemsInCart = cartGroups.reduce((acc, group) => 
+    acc + group.items.reduce((iAcc, item) => iAcc + item.quantity, 0), 0);
+  const totalPriceInCart = cartGroups.reduce((acc, group) => acc + group.subtotal, 0);
+
+  // --- MUTATION ---
   const addToCartMutation = useMutation({
     mutationFn: async ({ menuId, quantity }: { menuId: number; quantity: number }) => {
       if (!token) throw new Error("Unauthorized");
@@ -143,19 +175,17 @@ export default function Detail() {
       const response = await axios.post(
         `https://restaurant-be-400174736012.asia-southeast2.run.app/api/cart`,
         payload,
-        {
-          headers: { Authorization: `Bearer ${token}` },
-        }
+        { headers: { Authorization: `Bearer ${token}` } }
       );
       return response.data;
     },
     onSuccess: (_, variables) => {
-      // Update local quantity state untuk visual change
+      // Update local visual state
       setItemQuantities((prev) => ({
         ...prev,
         [variables.menuId]: (prev[variables.menuId] || 0) + variables.quantity
       }));
-      // Invalidate cart query agar header cart count update
+      // Invalidate query agar Floating Bar update otomatis
       queryClient.invalidateQueries({ queryKey: ["cart"] });
     },
     onError: () => {
@@ -164,15 +194,11 @@ export default function Detail() {
     },
   });
 
-  // --- HANDLERS ---
   const handleAddToCart = (menuId: number) => {
-    // Tambah 1 item
     addToCartMutation.mutate({ menuId, quantity: 1 });
   };
 
   const handleMinusQty = (menuId: number) => {
-    // Logic visual: kurangi qty. Jika jadi 0, kembali ke tombol Add
-    // Note: Ini hanya visual di page Detail sesuai request. Logic hapus item API ada di MyCart.
     setItemQuantities((prev) => {
       const current = prev[menuId] || 0;
       if (current <= 1) {
@@ -184,7 +210,10 @@ export default function Detail() {
     });
   };
 
-  // Filter Logic
+  const handleCheckout = () => {
+    navigate('/cart'); // Ke cart dulu atau langsung checkout logic
+  };
+
   const filteredMenus = resto?.menus.filter(menu => {
     if (activeMenuFilter === "All") return true;
     return menu.type === activeMenuFilter;
@@ -193,7 +222,7 @@ export default function Detail() {
   if (isLoading) {
     return (
       <div className="flex justify-center items-center min-h-screen">
-        <Loader2 className="animate-spin w-10 h-10 text-[#C12116]" />
+        <Loader2 className="animate-spin w-10 h-10 text-primary-100" />
       </div>
     );
   }
@@ -201,97 +230,86 @@ export default function Detail() {
   if (!resto) return <div>Restaurant not found</div>;
 
   return (
-    <div className="flex flex-col min-h-screen bg-white font-sans">
+    <div className="flex flex-col min-h-screen bg-white font-sans relative">
       <Header />
 
-      <main className="w-full max-w-[1440px] mx-auto px-4 md:px-8 mt-24 pb-20 flex flex-col gap-10">
+      <main className="w-full max-w-[1440px] mx-auto px-4 md:px-8 mt-24 pb-32 flex flex-col gap-10">
         
         {/* --- SECTION 1: IMAGES --- */}
         <section className="flex flex-col lg:flex-row gap-4 h-auto lg:h-[470px]">
-          
-          {/* Column Kiri: Image 1 (Utama) */}
-          <div className="w-full lg:w-[651px] h-[300px] lg:h-full">
+          <div className="w-full lg:w-[651px] h-[250px] md:h-[300px] lg:h-full">
              <img 
                src={resto.images[0]} 
                alt="Resto 1" 
-               className="w-full h-full object-fill rounded-[16px]"
+               className="w-full h-full object-fill rounded-2xl"
              />
           </div>
 
-          {/* Column Kanan */}
           <div className="flex flex-col gap-4 flex-1">
-            
-            {/* Baris 1: Image 2 */}
-            <div className="w-full lg:w-[529px] h-[150px] lg:h-[302px]">
+            <div className="w-full lg:w-[529px] h-[120px] md:h-[150px] lg:h-[302px]">
               <img 
                  src={resto.images[1] || resto.images[0]} 
                  alt="Resto 2" 
-                 className="w-full h-full object-fill rounded-[16px]"
+                 className="w-full h-full object-fill rounded-2xl"
                />
             </div>
-
-            {/* Baris 2: Image 3 & 4 */}
             <div className="flex gap-4">
-               <div className="w-1/2 lg:w-[254.5px] h-[100px] lg:h-[148px]">
+               <div className="w-1/2 lg:w-[254.5px] h-[80px] md:h-[100px] lg:h-[148px]">
                  <img 
                    src={resto.images[2] || resto.images[0]} 
                    alt="Resto 3" 
-                   className="w-full h-full object-fill rounded-[16px]"
+                   className="w-full h-full object-fill rounded-2xl"
                  />
                </div>
-               <div className="w-1/2 lg:w-[254.5px] h-[100px] lg:h-[148px]">
+               <div className="w-1/2 lg:w-[254.5px] h-[80px] md:h-[100px] lg:h-[148px]">
                  <img 
                    src={resto.images[3] || resto.images[0]} 
                    alt="Resto 4" 
-                   className="w-full h-full object-fill rounded-[16px]"
+                   className="w-full h-full object-fill rounded-2xl"
                  />
                </div>
             </div>
-
           </div>
         </section>
 
         {/* --- SECTION 2: HEADER INFO --- */}
         <section className="flex flex-col md:flex-row items-start md:items-center justify-between gap-6">
           
-          <div className="flex items-center gap-6">
-            {/* Logo */}
+          <div className="flex items-center gap-4 md:gap-6">
             <img 
               src={resto.logo} 
               alt={resto.name} 
-              className="w-[120px] h-[120px] rounded-[100px] object-fill border border-gray-100 shadow-sm"
+              className="w-20 h-20 md:w-[120px] md:h-[120px] rounded-[100px] object-fill border border-gray-100 shadow-sm"
             />
             
-            {/* Info Text */}
-            <div className="flex flex-col gap-2">
-              <h1 className="text-3xl font-extrabold text-[#0A0D12]">
+            <div className="flex flex-col gap-1 md:gap-2">
+              <h1 className="text-2xl md:text-3xl font-extrabold text-[#0A0D12]">
                 {resto.name}
               </h1>
               
-              <div className="flex items-center gap-2">
+              <div className="flex items-center gap-2 flex-wrap text-sm md:text-base">
                 <div className="flex items-center gap-1 text-yellow-500">
-                  <Star size={20} fill="currentColor" />
-                  <span className="text-xl font-bold text-[#0A0D12]">
+                  <Star className="w-4 h-4 md:w-5 md:h-5" fill="currentColor" />
+                  <span className="text-lg md:text-xl font-bold text-[#0A0D12]">
                     {resto.averageRating}
                   </span>
                 </div>
                 <span className="text-gray-400">•</span>
-                <span className="text-lg text-gray-500">
+                <span className="text-md md:text-lg text-gray-500 line-clamp-1">
                   {resto.place}
                 </span>
                 <span className="text-gray-400">•</span>
-                <div className="flex items-center gap-1 text-[#C12116] font-semibold">
-                  <MapPin size={18} />
+                <div className="flex items-center gap-1 text-primary-100 font-semibold whitespace-nowrap">
+                  <MapPin className="w-4 h-4 md:w-[18px] md:h-[18px]" />
                   <span>
-                    {calculateDistance(location?.lat || 0, location?.long || 0, resto.coordinates.lat, resto.coordinates.long)} km
+                    {calculateDistance(0, 0, resto.coordinates.lat, resto.coordinates.long)} km
                   </span>
                 </div>
               </div>
             </div>
           </div>
 
-          {/* Share Button */}
-          <button className="flex items-center justify-center gap-2 w-[140px] h-[44px] rounded-full border border-neutral-300 hover:bg-gray-50 transition">
+          <button className="flex items-center justify-center gap-2 w-full md:w-[140px] h-11 rounded-full border border-neutral-300 hover:bg-gray-50 transition">
              <Share2 size={18} className="text-[#0A0D12]" />
              <span className="font-bold text-[#0A0D12]">Share</span>
           </button>
@@ -301,101 +319,95 @@ export default function Detail() {
         {/* --- SECTION 3: MENU --- */}
         <section className="flex flex-col gap-6">
            
-           <h2 className="text-3xl font-extrabold text-[#0A0D12]">Menu</h2>
+           <h2 className="text-2xl md:text-3xl font-extrabold text-[#0A0D12]">Menu</h2>
 
-           {/* Filter Buttons */}
-           <div className="flex gap-2">
-              {(["All", "food", "drink"] as const).map((type) => (
-                <button
-                  key={type}
-                  onClick={() => setActiveMenuFilter(type)}
-                  className={clsx(
-                    "w-[98px] h-[46px] rounded-[100px] font-bold text-sm border transition-colors flex items-center justify-center capitalize",
-                    activeMenuFilter === type 
-                      ? "bg-[#0A0D12] text-white border-[#0A0D12]" 
-                      : "bg-white text-[#0A0D12] border-neutral-300 hover:bg-gray-50"
-                  )}
-                >
-                  {type === "food" ? "Food" : type === "drink" ? "Drink" : "All Menu"}
-                </button>
-              ))}
+           <div className="flex gap-2 flex-wrap">
+             {(["All", "food", "drink"] as const).map((type) => (
+               <button
+                 key={type}
+                 onClick={() => setActiveMenuFilter(type)}
+                 className={clsx(
+                   "w-20 md:w-[98px] h-10 md:h-[46px] rounded-[100px] font-bold text-xs md:text-sm border transition-colors flex items-center justify-center capitalize",
+                   activeMenuFilter === type 
+                     ? "bg-[#0A0D12] text-white border-[#0A0D12]" 
+                     : "bg-white text-[#0A0D12] border-neutral-300 hover:bg-gray-50"
+                 )}
+               >
+                 {type === "food" ? "Food" : type === "drink" ? "Drink" : "All"}
+               </button>
+             ))}
            </div>
 
-           {/* Menu Grid */}
-           {/* Desktop: 4 kolom, Mobile: 2 kolom */}
-           <div className="grid grid-cols-2 md:grid-cols-4 gap-6">
-              {filteredMenus.map((menu) => {
-                const qty = itemQuantities[menu.id] || 0;
+           <div className="grid grid-cols-2 md:grid-cols-4 gap-4 md:gap-6">
+             {filteredMenus.map((menu) => {
+               const qty = itemQuantities[menu.id] || 0;
 
-                return (
-                  <div key={menu.id} className="w-full h-[379px] rounded-[16px] shadow-[0px_0px_20px_0px_#CBCACA40] bg-white flex flex-col">
-                    
-                    {/* a. Menu Image */}
-                    <div className="w-full h-[285px] relative">
-                      <img 
-                        src={menu.image} 
-                        alt={menu.foodName} 
-                        className="w-full h-full object-fill rounded-t-[16px]"
-                      />
-                    </div>
+               return (
+                 <div key={menu.id} className="w-full h-auto rounded-2xl shadow-[0px_0px_20px_0px_#CBCACA40] bg-white flex flex-col pb-3">
+                   
+                   <div className="w-full h-[180px] md:h-[285px] relative">
+                     <img 
+                       src={menu.image} 
+                       alt={menu.foodName} 
+                       className="w-full h-full object-fill rounded-t-2xl"
+                     />
+                   </div>
 
-                    {/* Bottom Content */}
-                    <div className="flex-1 px-4 py-3 flex items-end justify-between">
+                   <div className="flex-1 px-3 md:px-4 pt-3 flex flex-col md:flex-row items-start md:items-end justify-between gap-3 md:gap-2">
                        
-                       {/* b. Food Name & Price */}
-                       <div className="flex flex-col gap-1">
-                          <span className="font-bold text-md text-[#0A0D12] line-clamp-1" title={menu.foodName}>
+                       <div className="flex flex-col gap-1 w-full md:w-auto min-w-0">
+                          <span className="font-bold text-sm md:text-md text-[#0A0D12] truncate" title={menu.foodName}>
                             {menu.foodName}
                           </span>
-                          <span className="font-extrabold text-lg text-[#0A0D12]">
+                          <span className="font-extrabold text-md md:text-lg text-[#0A0D12]">
                             {formatRupiah(menu.price)}
                           </span>
                        </div>
 
-                       {/* c. Add Button / Quantity Controls */}
-                       {qty === 0 ? (
-                         <button 
-                           onClick={() => handleAddToCart(menu.id)}
-                           disabled={addToCartMutation.isPending}
-                           className="w-[79px] h-[40px] bg-[#C12116] rounded-[100px] text-white font-bold text-sm hover:bg-red-700 transition flex items-center justify-center"
-                         >
-                           {addToCartMutation.isPending ? <Loader2 className="animate-spin w-4 h-4"/> : "Add"}
-                         </button>
-                       ) : (
-                         <div className="flex items-center gap-2 bg-gray-100 rounded-[100px] p-1">
-                           <button 
-                             onClick={() => handleMinusQty(menu.id)}
-                             className="w-8 h-8 rounded-full bg-white shadow-sm flex items-center justify-center text-[#C12116] hover:bg-gray-50"
-                           >
-                             <Minus size={16} />
-                           </button>
-                           
-                           <span className="font-bold text-[#0A0D12] text-sm w-4 text-center">
-                             {qty}
-                           </span>
-
+                       <div className="shrink-0 w-full md:w-auto">
+                         {qty === 0 ? (
                            <button 
                              onClick={() => handleAddToCart(menu.id)}
                              disabled={addToCartMutation.isPending}
-                             className="w-8 h-8 rounded-full bg-[#C12116] flex items-center justify-center text-white hover:bg-red-700"
+                             className="w-full md:w-[79px] h-9 md:h-10 bg-primary-100 rounded-[100px] text-white font-bold text-xs md:text-sm hover:bg-red-700 transition flex items-center justify-center"
                            >
-                             {addToCartMutation.isPending ? <Loader2 className="animate-spin w-3 h-3"/> : <Plus size={16} />}
+                             {addToCartMutation.isPending ? <Loader2 className="animate-spin w-4 h-4"/> : "Add"}
                            </button>
-                         </div>
-                       )}
+                         ) : (
+                           <div className="flex items-center justify-between md:justify-center gap-2 bg-gray-100 rounded-[100px] p-1 w-full md:w-auto">
+                             <button 
+                               onClick={() => handleMinusQty(menu.id)}
+                               className="w-7 h-7 md:w-8 md:h-8 rounded-full bg-white shadow-sm flex items-center justify-center text-primary-100 hover:bg-gray-50"
+                             >
+                               <Minus size={14} />
+                             </button>
+                             
+                             <span className="font-bold text-[#0A0D12] text-xs md:text-sm w-4 text-center">
+                               {qty}
+                             </span>
 
-                    </div>
-                  </div>
-                );
-              })}
+                             <button 
+                               onClick={() => handleAddToCart(menu.id)}
+                               disabled={addToCartMutation.isPending}
+                               className="w-7 h-7 md:w-8 md:h-8 rounded-full bg-primary-100 flex items-center justify-center text-white hover:bg-red-700"
+                             >
+                               {addToCartMutation.isPending ? <Loader2 className="animate-spin w-3 h-3"/> : <Plus size={14} />}
+                             </button>
+                           </div>
+                         )}
+                       </div>
+
+                   </div>
+                 </div>
+               );
+             })}
            </div>
 
-           {/* 4. Show More Button */}
            {resto.totalMenus > menuLimit && (
              <div className="flex justify-center mt-4">
                <button 
                  onClick={() => setMenuLimit(prev => prev + 8)}
-                 className="w-[160px] h-[48px] rounded-[100px] border border-neutral-300 font-bold text-[#0A0D12] hover:bg-gray-50 flex items-center justify-center gap-2"
+                 className="w-40 h-12 rounded-[100px] border border-neutral-300 font-bold text-[#0A0D12] hover:bg-gray-50 flex items-center justify-center gap-2"
                >
                  Show More
                </button>
@@ -406,9 +418,7 @@ export default function Detail() {
 
         {/* --- SECTION 4: REVIEW --- */}
         <section className="flex flex-col gap-6">
-           
-           <h2 className="text-3xl font-extrabold text-[#0A0D12]">Review</h2>
-           
+           <h2 className="text-2xl md:text-3xl font-extrabold text-[#0A0D12]">Review</h2>
            <div className="flex items-center gap-2">
              <Star size={24} className="fill-yellow-400 text-yellow-400" />
              <span className="text-2xl font-extrabold text-[#0A0D12]">
@@ -419,69 +429,85 @@ export default function Detail() {
              </span>
            </div>
 
-           {/* Review Grid */}
-           {/* Desktop: 2 kolom, Mobile: 1 kolom */}
            <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-              {resto.reviews.map((review) => (
-                <div 
-                  key={review.id} 
-                  className="w-full md:w-[590px] h-[204px] rounded-[16px] p-[16px] bg-white border border-gray-100 shadow-sm flex gap-4"
-                >
-                  {/* a. Avatar */}
-                  <img 
-                    src={review.user.avatar} 
-                    alt={review.user.name} 
-                    className="w-[64px] h-[64px] rounded-full object-fill bg-gray-100"
-                  />
-
-                  <div className="flex flex-col gap-1">
-                    {/* b. Name */}
-                    <span className="text-lg font-extrabold text-[#0A0D12]">
-                      {review.user.name}
-                    </span>
-                    
-                    {/* c. Date */}
-                    <span className="text-md text-gray-500 mb-2">
-                      {formatDate(review.createdAt)}
-                    </span>
-
-                    {/* d. Star */}
-                    <div className="flex gap-1 mb-2">
-                      {Array.from({ length: 5 }).map((_, i) => (
-                        <Star 
-                          key={i} 
-                          size={16} 
-                          className={clsx(
-                            i < review.star ? "fill-yellow-400 text-yellow-400" : "fill-gray-200 text-gray-200"
-                          )} 
-                        />
-                      ))}
-                    </div>
-
-                    {/* e. Comment */}
-                    <p className="text-md text-[#0A0D12] line-clamp-2">
-                      {review.comment}
-                    </p>
-                  </div>
-                </div>
-              ))}
+             {resto.reviews.map((review) => (
+               <div 
+                 key={review.id} 
+                 className="w-full h-auto md:h-[204px] rounded-2xl p-4 bg-white border border-gray-100 shadow-sm flex gap-4"
+               >
+                 <img 
+                   src={review.user.avatar} 
+                   alt={review.user.name} 
+                   className="w-12 h-12 md:w-16 md:h-16 rounded-full object-fill bg-gray-100 shrink-0"
+                 />
+                 <div className="flex flex-col gap-1 min-w-0">
+                   <span className="text-lg font-extrabold text-[#0A0D12] truncate">
+                     {review.user.name}
+                   </span>
+                   <span className="text-sm md:text-md text-gray-500 mb-1">
+                     {formatDate(review.createdAt)}
+                   </span>
+                   <div className="flex gap-1 mb-2">
+                     {Array.from({ length: 5 }).map((_, i) => (
+                       <Star 
+                         key={i} 
+                         size={16} 
+                         className={clsx(
+                           i < review.star ? "fill-yellow-400 text-yellow-400" : "fill-gray-200 text-gray-200"
+                         )} 
+                       />
+                     ))}
+                   </div>
+                   <p className="text-sm md:text-md text-[#0A0D12] line-clamp-2 md:line-clamp-3">
+                     {review.comment}
+                   </p>
+                 </div>
+               </div>
+             ))}
            </div>
 
-           {/* 4. Show More Reviews */}
            {resto.totalReviews > reviewLimit && (
              <div className="flex justify-center mt-4">
                <button 
                  onClick={() => setReviewLimit(prev => prev + 6)}
-                 className="w-[160px] h-[48px] rounded-[100px] border border-neutral-300 font-bold text-[#0A0D12] hover:bg-gray-50 flex items-center justify-center gap-2"
+                 className="w-40 h-12 rounded-[100px] border border-neutral-300 font-bold text-[#0A0D12] hover:bg-gray-50 flex items-center justify-center gap-2"
                >
                  Show More
                </button>
              </div>
            )}
-
         </section>
 
       </main>
+
+      {/* --- FLOATING CART CONTAINER --- */}
+      {/* Muncul hanya jika ada item di cart */}
+      {totalItemsInCart > 0 && (
+        <div className="fixed bottom-0 left-0 w-full bg-white shadow-[0px_0px_20px_0px_#CBCACA40] p-4 md:px-8 z-40 flex items-center justify-between">
+           
+           {/* Kiri: Info Item & Total */}
+           <div className="flex flex-col">
+              <div className="flex items-center gap-2">
+                 <ShoppingCart size={20} className="text-[#0A0D12]" />
+                 <span className="text-md font-medium text-[#0A0D12]">
+                   {totalItemsInCart} items in cart
+                 </span>
+              </div>
+              <span className="text-xl font-extrabold text-[#0A0D12]">
+                {formatRupiah(totalPriceInCart)}
+              </span>
+           </div>
+
+           {/* Kanan: Checkout Button */}
+           <button 
+             onClick={handleCheckout}
+             className="w-[230px] h-[44px] bg-primary-100 rounded-[100px] text-white font-bold text-md flex items-center justify-center hover:bg-red-700 transition shadow-lg active:scale-95"
+           >
+             Checkout
+           </button>
+
+        </div>
+      )}
 
       <Footer />
     </div>
