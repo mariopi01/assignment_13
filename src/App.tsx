@@ -5,7 +5,7 @@ import AuthPage from "@/AuthPage";
 import Home from "@/pages/Home";
 
 import Category from "@/pages/Category";
-// import Checkout from "@/pages/Checkout";
+import Checkout from "@/pages/Checkout";
 import Detail from "@/pages/Detail";
 import MyCart from "@/pages/MyCart";
 // import MyOrders from "@/pages/MyOrders";
@@ -44,7 +44,7 @@ export default function App() {
           <Route path="/cart" element={<MyCart />} />
           
           {/* 6. Checkout */}
-          {/* <Route path="/checkout" element={<Checkout />} /> */}
+          <Route path="/checkout" element={<Checkout />} /> 
           
           {/* 8. MyOrders */}
           {/* <Route path="/orders" element={<MyOrders />} /> */}
