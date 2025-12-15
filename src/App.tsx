@@ -6,8 +6,8 @@ import Home from "@/pages/Home";
 
 import Category from "@/pages/Category";
 // import Checkout from "@/pages/Checkout";
-// import Detail from "@/pages/Detail";
-// import MyCart from "@/pages/MyCart";
+import Detail from "@/pages/Detail";
+import MyCart from "@/pages/MyCart";
 // import MyOrders from "@/pages/MyOrders";
 // import Profile from "@/pages/Profile";
 // import Review from "@/pages/Review";
@@ -34,14 +34,14 @@ export default function App() {
           {/* 2. Home */}
           <Route path="/" element={<Home />} />
                     
-          {/* 3. Detail
+          {/* 3. Detail */}
           <Route path="/detail/:id" element={<Detail />} />
           
           {/* 4. Category */}
           <Route path="/category" element={<Category />} />
           
           {/* 5. MyCart */}
-          {/* <Route path="/cart" element={<MyCart />} /> */}
+          <Route path="/cart" element={<MyCart />} />
           
           {/* 6. Checkout */}
           {/* <Route path="/checkout" element={<Checkout />} /> */}
